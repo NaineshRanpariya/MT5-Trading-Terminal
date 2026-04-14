@@ -1,0 +1,12 @@
+# === file: docker-compose.yml ===
+version: '3.8'
+
+services:
+  trading_bot:
+    build: .
+    volumes:
+      - .:/app
+    env_file:
+      - .env
+    command: python main.py --mode live
+    restart: always

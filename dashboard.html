@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASA ALGO FUND | Institutional Terminal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.fontsource.dev/fontsource-assets/inter/400-500-600-700.css" rel="stylesheet">
+    <link href="https://cdn.fontsource.dev/fontsource-assets/jetbrains-mono/400-500-700.css" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        bg: '#0f1115',
+                        surface: '#181b21',
+                        border: '#2a2e37',
+                        primary: '#3b82f6',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                        text: '#e2e8f0',
+                        muted: '#94a3b8'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="h-screen flex flex-col overflow-hidden font-sans selection:bg-primary selection:text-white">
+
+    <!-- TOP TICKER TAPE -->
+    <div class="h-8 bg-surface border-b border-border flex items-center shrink-0 overflow-hidden">
+        <div class="px-3 bg-primary/10 text-primary text-[10px] font-bold uppercase tracking-widest h-full flex items-center border-r border-border shrink-0">Live Feed</div>
+        <div class="ticker-tape flex-1">
+            <div class="ticker-tape-inner" id="tickerTape"></div>
+        </div>
+        <div class="px-4 text-xs font-mono text-muted border-l border-border h-full flex items-center shrink-0" id="liveClock">--:--:--</div>
+    </div>
+
+    <div class="flex flex-1 overflow-hidden">
+
+    <!-- SIDEBAR -->
+    <aside class="w-60 bg-surface border-r border-border flex flex-col shrink-0 z-20">
+        <div class="p-5 flex items-center gap-3 border-b border-border">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 via-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-blue-500/25">
+                <i data-lucide="cpu" class="text-white w-5 h-5"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-base tracking-tight leading-none">ASA<span class="text-primary">Algo</span></h1>
+                <span class="text-[10px] text-muted font-mono tracking-wider">v3.0 INSTITUTIONAL</span>
+            </div>
+        </div>
+
+        <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto code-scroll">
+            <button onclick="switchView('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg bg-primary/10 text-primary font-medium transition-all hover:bg-primary/20 text-sm">
+                <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Terminal <span class="ml-auto kbd">1</span>
+            </button>
+            <button onclick="switchView('holdings')" id="nav-holdings" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-muted hover:bg-white/5 hover:text-text transition-all text-sm">
+                <i data-lucide="briefcase" class="w-4 h-4"></i> Positions <span class="ml-auto kbd">2</span>
+            </button>
+            <button onclick="switchView('history')" id="nav-history" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-muted hover:bg-white/5 hover:text-text transition-all text-sm">
+                <i data-lucide="history" class="w-4 h-4"></i> Trade Log <span class="ml-auto kbd">3</span>
+            </button>
+            <button onclick="switchView('intelligence')" id="nav-intelligence" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-muted hover:bg-white/5 hover:text-text transition-all text-sm">
+                <i data-lucide="brain-circuit" class="w-4 h-4"></i> AI Matrix <span class="ml-auto kbd">4</span>
+            </button>
+            <button onclick="switchView('scanner')" id="nav-scanner" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-muted hover:bg-white/5 hover:text-text transition-all text-sm">
+                <i data-lucide="scan-line" class="w-4 h-4"></i> Scanner <span class="ml-auto kbd">5</span>
+            </button>
+            <button onclick="switchView('account')" id="nav-account" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-muted hover:bg-white/5 hover:text-text transition-all text-sm">
+                <i data-lucide="user-cog" class="w-4 h-4"></i> Account <span class="ml-auto kbd">6</span>
+            </button>
+        </nav>
+
+        <div class="p-3 border-t border-border flex flex-col gap-3">
+            <div class="bg-bg p-3 rounded-lg border border-border">
+                <div class="text-[10px] text-muted uppercase font-bold tracking-wider mb-2">System Nodes</div>
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between text-[11px] font-mono text-muted">
+                        <span class="flex items-center gap-2"><span id="stat-engine-dot" class="w-1.5 h-1.5 rounded-full bg-danger inline-block"></span>Engine</span>
+                        <span id="stat-engine-label" class="text-danger text-[10px]">OFF</span>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] font-mono text-muted">
+                        <span class="flex items-center gap-2"><span id="stat-mt5-dot" class="w-1.5 h-1.5 rounded-full bg-danger inline-block"></span>MT5</span>
+                        <span id="stat-mt5-label" class="text-danger text-[10px]">OFF</span>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] font-mono text-muted">
+                        <span class="flex items-center gap-2"><span id="stat-gemini-dot" class="w-1.5 h-1.5 rounded-full bg-danger inline-block"></span>Gemini</span>
+                        <span id="stat-gemini-label" class="text-danger text-[10px]">OFF</span>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-[10px] uppercase font-bold text-muted mb-1 ml-0.5 tracking-wider">API Key</label>
+                <div class="flex gap-1.5">
+                    <input type="password" id="gemini-key" class="flex-1 bg-bg border border-border rounded-md px-2 py-1.5 text-[10px] text-white focus:border-primary outline-none font-mono" placeholder="AIzaSy...">
+                    <button id="btn-save-key" class="bg-surface hover:bg-border border border-border rounded-md px-2.5 py-1.5 text-xs font-bold transition text-primary"><i data-lucide="key" class="w-3 h-3"></i></button>
+                </div>
+            </div>
+
+            <button id="btn-auto-trade" class="w-full py-2.5 rounded-lg font-bold text-xs tracking-widest flex items-center justify-center gap-2 border transition-all border-danger text-danger bg-danger/10 hover:bg-danger/20 shadow-lg">
+                <i data-lucide="power" class="w-3.5 h-3.5"></i>
+                <span id="lbl-auto-trade">AUTO-TRADE: OFF</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 flex flex-col min-w-0 bg-bg relative">
+        <header class="h-12 border-b border-border flex items-center justify-between px-6 bg-surface/60 backdrop-blur-md sticky top-0 z-10 shrink-0">
+            <div class="flex items-center gap-4">
+                <h2 class="text-sm font-semibold text-white tracking-widest uppercase" id="pageTitle">Terminal</h2>
+                <span class="text-[10px] text-muted font-mono" id="headerAccountInfo">---</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2 px-2.5 py-1 text-[10px] font-medium text-success border border-success/20 rounded-md bg-success/5 font-mono tracking-widest">
+                    <span class="w-1.5 h-1.5 rounded-full bg-success live-pulse"></span> M1 SCALP
+                </div>
+                <div class="text-[10px] font-mono text-muted border border-border rounded-md px-2.5 py-1" id="headerUptime">UPTIME: 00:00:00</div>
+            </div>
+        </header>
+
+        <div class="flex-1 overflow-y-auto p-6 scroll-smooth code-scroll">
+
+            <!-- TERMINAL VIEW -->
+            <div id="view-dashboard" class="space-y-5 fade-in">
+                <div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-4">
+                    <div class="glass-panel p-4 rounded-xl">
+                        <p class="text-[10px] text-muted uppercase tracking-wider font-bold mb-1">Equity</p>
+                        <h3 class="text-xl font-mono font-bold text-white" id="val-equity">$0.00</h3>
+                    </div>
+                    <div class="glass-panel p-4 rounded-xl">
+                        <p class="text-[10px] text-muted uppercase tracking-wider font-bold mb-1">Balance</p>
+                        <h3 class="text-xl font-mono font-bold text-white" id="val-balance">$0.00</h3>
+                    </div>
+                    <div class="glass-panel p-4 rounded-xl">
+                        <p class="text-[10px] text-muted uppercase tracking-wider font-bold mb-1">Free Margin</p>
+                        <h3 class="text-xl font-mono font-bold text-white" id="val-free-margin">$0.00</h3>
+                    </div>
+                    <div class="glass-panel p-4 rounded-xl" id="box-pnl">
+                        <p class="text-[10px] text-muted uppercase tracking-wider font-bold mb-1">Session P&amp;L</p>
+                        <h3 class="text-xl font-mono font-bold text-white" id="val-daily-pnl">$0.00</h3>
+                    </div>
+                    <div class="glass-panel p-4 rounded-xl">
+                        <p class="text-[10px] text-muted uppercase tracking-wider font-bold mb-1">Open Profit</p>
+                        <h3 class="text-xl font-mono font-bold text-white" id="val-open-profit">$0.00</h3>
+                    </div>
+                    <div class="glass-panel p-4 rounded-xl">
+                        <p class="text-[10px] text-muted uppercase tracking-wider font-bold mb-1">Positions</p>
+                        <h3 class="text-xl font-mono font-bold text-primary" id="val-pos-count">0</h3>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="glass-panel p-4 rounded-xl">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-[10px] text-muted uppercase tracking-wider font-bold">Portfolio Heat</span>
+                            <span class="text-xs font-mono font-bold" id="val-portfolio-heat">0.0%</span>
+                        </div>
+                        <div class="heat-gauge"><div class="heat-gauge-fill bg-success" id="gauge-heat" style="width:0%"></div></div>
+                    </div>
+                    <div class="glass-panel p-4 rounded-xl">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-[10px] text-muted uppercase tracking-wider font-bold">Max Drawdown</span>
+                            <span class="text-xs font-mono font-bold text-danger" id="val-max-dd">0.0%</span>
+                        </div>
+                        <div class="heat-gauge"><div class="heat-gauge-fill bg-danger" id="gauge-dd" style="width:0%"></div></div>
+                    </div>
+                    <div class="glass-panel p-4 rounded-xl">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-[10px] text-muted uppercase tracking-wider font-bold">Current Drawdown</span>
+                            <span class="text-xs font-mono font-bold text-warning" id="val-cur-dd">0.0%</span>
+                        </div>
+                        <div class="heat-gauge"><div class="heat-gauge-fill bg-warning" id="gauge-curdd" style="width:0%"></div></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-4 gap-5">
+                    <div class="lg:col-span-3 glass-panel p-5 rounded-xl">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                                <i data-lucide="activity" class="w-4 h-4 text-primary"></i> Real-Time Equity Curve
+                            </h3>
+                            <span class="text-[10px] text-muted font-mono" id="chartDataPoints">0 pts</span>
+                        </div>
+                        <div class="h-56 w-full"><canvas id="performanceChart"></canvas></div>
+                    </div>
+                    <div class="glass-panel p-5 rounded-xl flex flex-col items-center justify-center gap-4">
+                        <div class="ring-chart">
+                            <svg width="100" height="100" viewBox="0 0 100 100">
+                                <circle cx="50" cy="50" r="42" fill="none" class="ring-bg" stroke-width="8"/>
+                                <circle cx="50" cy="50" r="42" fill="none" class="ring-fill" stroke="#3b82f6" stroke-width="8" stroke-linecap="round" stroke-dasharray="263.89" stroke-dashoffset="263.89" id="winRateRing"/>
+                            </svg>
+                            <div class="ring-label">
+                                <span class="text-xl font-mono font-bold text-white" id="winRateValue">0%</span>
+                                <span class="text-[10px] text-muted uppercase">Win Rate</span>
+                            </div>
+                        </div>
+                        <div class="w-full space-y-2">
+                            <div class="flex justify-between text-xs"><span class="text-muted">Trades</span><span class="font-mono font-bold text-white" id="perf-trades">0</span></div>
+                            <div class="flex justify-between text-xs"><span class="text-success">Wins</span><span class="font-mono font-bold text-success" id="perf-wins">0</span></div>
+                            <div class="flex justify-between text-xs"><span class="text-danger">Losses</span><span class="font-mono font-bold text-danger" id="perf-losses">0</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <div class="glass-panel p-5 rounded-xl flex flex-col">
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                                <i data-lucide="sparkles" class="w-4 h-4 text-purple-500"></i> Latest AI Signals
+                            </h3>
+                            <button onclick="switchView('intelligence')" class="text-[10px] text-primary hover:underline font-bold">VIEW ALL</button>
+                        </div>
+                        <div id="mini-ai-feed" class="flex-1 flex flex-col gap-2 overflow-hidden">
+                            <div class="text-muted text-[11px] italic text-center pt-6">Awaiting telemetry...</div>
+                        </div>
+                    </div>
+                    <div class="glass-panel p-5 rounded-xl flex flex-col">
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                                <i data-lucide="layers" class="w-4 h-4 text-blue-500"></i> Open Contracts
+                                <span class="text-[10px] font-mono px-1.5 py-0.5 bg-primary/10 text-primary rounded" id="badge-open-trades">0</span>
+                            </h3>
+                            <button onclick="switchView('holdings')" class="text-[10px] text-primary hover:underline font-bold">FULL VIEW</button>
+                        </div>
+                        <div class="flex-1 overflow-y-auto code-scroll space-y-1.5" id="quickPositions">
+                            <div class="text-muted text-[11px] italic text-center pt-6">No open positions</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- POSITIONS VIEW -->
+            <div id="view-holdings" class="hidden fade-in">
+                <div class="glass-panel rounded-xl overflow-hidden">
+                    <div class="p-5 border-b border-border"><h3 class="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2"><i data-lucide="briefcase" class="w-4 h-4 text-blue-500"></i> Live MT5 Portfolio</h3></div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-surface text-muted text-[10px] uppercase tracking-wider">
+                                <tr><th class="p-3 font-bold border-b border-border">Symbol</th><th class="p-3 font-bold border-b border-border text-center">Dir</th><th class="p-3 font-bold border-b border-border text-right">Volume</th><th class="p-3 font-bold border-b border-border text-right">Entry</th><th class="p-3 font-bold border-b border-border text-right">Market</th><th class="p-3 font-bold border-b border-border text-right">SL</th><th class="p-3 font-bold border-b border-border text-right">TP</th><th class="p-3 font-bold border-b border-border text-right">P&amp;L</th></tr>
+                            </thead>
+                            <tbody id="holdingsTableBody" class="text-xs"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TRADE HISTORY VIEW -->
+            <div id="view-history" class="hidden fade-in">
+                <div class="glass-panel rounded-xl overflow-hidden">
+                    <div class="p-5 border-b border-border"><h3 class="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2"><i data-lucide="scroll-text" class="w-4 h-4 text-amber-500"></i> Session Trade Log</h3></div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-surface text-muted text-[10px] uppercase tracking-wider">
+                                <tr><th class="p-3 font-bold border-b border-border">Time</th><th class="p-3 font-bold border-b border-border">Symbol</th><th class="p-3 font-bold border-b border-border text-center">Type</th><th class="p-3 font-bold border-b border-border text-right">Volume</th><th class="p-3 font-bold border-b border-border text-right">P&amp;L</th></tr>
+                            </thead>
+                            <tbody id="historyTableBody" class="text-xs"></tbody>
+                        </table>
+                    </div>
+                    <div id="historyEmpty" class="p-10 text-center text-muted text-sm">No closed trades this session.</div>
+                </div>
+            </div>
+
+            <!-- AI INTELLIGENCE VIEW -->
+            <div id="view-intelligence" class="hidden fade-in">
+                <div class="glass-panel rounded-xl overflow-hidden flex flex-col" style="min-height:70vh">
+                    <div class="p-5 border-b border-border shrink-0 flex justify-between items-center">
+                        <h3 class="text-sm font-bold text-white flex items-center gap-2"><i data-lucide="brain" class="w-5 h-5 text-purple-500"></i> AI Decision Matrix Engine</h3>
+                        <span class="text-[10px] text-muted font-mono" id="aiDecisionCount">0 decisions</span>
+                    </div>
+                    <div id="full-ai-feed" class="p-5 overflow-y-auto flex-1 flex flex-col gap-3 code-scroll">
+                        <div class="text-muted text-sm text-center pt-10">System is gathering market data...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SCANNER VIEW -->
+            <div id="view-scanner" class="hidden fade-in">
+                <div class="glass-panel rounded-xl overflow-hidden">
+                    <div class="p-5 border-b border-border">
+                        <h3 class="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2"><i data-lucide="radar" class="w-4 h-4 text-cyan-500"></i> Symbol Analysis Scanner</h3>
+                        <p class="text-[10px] text-muted mt-1">Live EMA/RSI/ATR readings per instrument.</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 p-5" id="scannerGrid">
+                        <div class="text-muted text-sm text-center p-10 col-span-full">Scanning instruments...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ACCOUNT VIEW -->
+            <div id="view-account" class="hidden fade-in">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div class="glass-panel p-6 rounded-xl">
+                        <h3 class="text-xs font-bold text-white uppercase tracking-wider mb-4 flex items-center gap-2"><i data-lucide="server" class="w-4 h-4 text-blue-500"></i> Broker Connection</h3>
+                        <div class="space-y-3 text-sm">
+                            <div class="flex justify-between"><span class="text-muted">Server</span><span class="font-mono text-white" id="acc-server">---</span></div>
+                            <div class="flex justify-between"><span class="text-muted">Login</span><span class="font-mono text-white" id="acc-login">---</span></div>
+                            <div class="flex justify-between"><span class="text-muted">Leverage</span><span class="font-mono text-primary" id="acc-leverage">---</span></div>
+                            <div class="flex justify-between"><span class="text-muted">Balance</span><span class="font-mono text-white" id="acc-balance">---</span></div>
+                            <div class="flex justify-between"><span class="text-muted">Equity</span><span class="font-mono text-white" id="acc-equity">---</span></div>
+                            <div class="flex justify-between"><span class="text-muted">Margin Used</span><span class="font-mono text-warning" id="acc-margin">---</span></div>
+                            <div class="flex justify-between"><span class="text-muted">Free Margin</span><span class="font-mono text-success" id="acc-free">---</span></div>
+                        </div>
+                    </div>
+                    <div class="glass-panel p-6 rounded-xl">
+                        <h3 class="text-xs font-bold text-white uppercase tracking-wider mb-4 flex items-center gap-2"><i data-lucide="alert-triangle" class="w-4 h-4 text-red-500"></i> System Errors</h3>
+                        <div class="space-y-2 overflow-y-auto max-h-64 code-scroll" id="errorLog">
+                            <div class="text-muted text-xs text-center pt-6">No errors reported.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+    </div>
+
+    <script>
+        const ALL_VIEWS = ['dashboard','holdings','history','intelligence','scanner','account'];
+        const VIEW_TITLES = {dashboard:'Terminal',holdings:'Positions',history:'Trade Log',intelligence:'AI Matrix',scanner:'Scanner',account:'Account'};
+        function switchView(v) {
+            ALL_VIEWS.forEach(n => {
+                const el = document.getElementById('view-'+n);
+                const btn = document.getElementById('nav-'+n);
+                if(el) el.classList.add('hidden');
+                if(btn) { btn.classList.remove('bg-primary/10','text-primary'); btn.classList.add('text-muted'); }
+            });
+            const el = document.getElementById('view-'+v);
+            const btn = document.getElementById('nav-'+v);
+            if(el) el.classList.remove('hidden');
+            if(btn) { btn.classList.add('bg-primary/10','text-primary'); btn.classList.remove('text-muted'); }
+            document.getElementById('pageTitle').textContent = VIEW_TITLES[v] || v;
+        }
+        document.addEventListener('keydown', e => {
+            if(e.target.tagName === 'INPUT') return;
+            const k = parseInt(e.key);
+            if(k >= 1 && k <= ALL_VIEWS.length) switchView(ALL_VIEWS[k-1]);
+        });
+    </script>
+    <script src="js/dashboard.js"></script>
+</body>
+</html>
